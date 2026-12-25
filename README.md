@@ -1,95 +1,104 @@
-# Rajnish Instagram Agent MCP
+# Rajnish Instagram Agent MCP — Instagram MCP Server in Python
 
-A production-oriented MCP server that exposes 13 Instagram content workflows plus deterministic local analysis tools. It is based on the workflow concepts of `Jakeschincariol/instagram-agent-skill`, but this is an independent implementation and does not bundle or claim to be the original author's code.
+**What is this?** Rajnish Instagram Agent MCP is a free, open-source MCP
+(Model Context Protocol) server that gives AI assistants 28 tools for
+Instagram content: Reel scripts, hooks, captions, carousels, stories, a
+content calendar and analytics. It is Hindi friendly, runs locally in
+Python, and the local tools need no API key.
 
-**Owner:** Rajnish Kumar  
-**Version:** 1.0.0  
-**Transport:** MCP over stdio  
-**Runtime:** Python 3.10+  
-**License:** MIT
+Built by **Rajnish Kumar**, AI Builder from India
+([github.com/rajnish-ai](https://github.com/rajnish-ai)). Version 1.1.0,
+MIT licence.
 
-## What it does
+## Key features
 
-### AI-assisted workflows (13)
-- Reels: hooks, script, on-screen text, visual direction and beat sheet
-- Viral research worksheet (manual research; no scraping)
-- Caption drafting and search-term integration
-- Carousel structure and slide copy
-- Story sequence
-- Profile audit
-- Seven-day content plan
-- Comment drafting
-- Comment classification and reply drafting
-- Consent-based DM flow design
-- Repurposing long-form source material
-- Post-performance audit
-- Editorial voice cleanup
+- **13 Instagram content workflows** — reels, viral research, captions,
+  carousels, stories, profile audit, 7-day plan, comments, DM flow,
+  repurposing, post audit and voice cleanup.
+- **Local analysis tools that work offline** — hook scoring and ranking,
+  caption linting with a 125-character preview, beat-sheet timing, SRT
+  subtitle building, engagement reports and profile scoring.
+- **Hindi and Hinglish friendly** — Devanagari word counting, Hindi joiner
+  and emoji safe text cleanup, K/M/lakh/crore number parsing.
+- **No API key required** — local tools run as-is; AI workflows return a
+  ready prompt for your host model, or call any OpenAI-compatible LLM you
+  configure.
+- **Safe by design** — it never logs in to Instagram, never scrapes, never
+  auto-posts and never sends unsolicited DMs. Publishing stays human-approved.
 
-### Deterministic local tools
-- Five-signal hook scoring heuristic
-- Script-to-beat-sheet timing
-- Caption linter and 125-character preview
-- Typography/filler cleanup
-- Editorial writing-quality heuristics
-- TSV swipe-file/outlier analysis
-- 12-part profile rubric and score validation
+## All 28 tools
 
-The deterministic tools work without an API key. AI workflows either call an OpenAI-compatible endpoint configured by you, or return a complete prompt for the MCP host model to execute.
+| Tool | What it does | Needs API key |
+|---|---|---|
+| `instagram_agent_status` | Health and provider status | No |
+| `instagram_skill_catalog` | List the 13 workflows | No |
+| `instagram_generate` | Run any workflow by name | Optional |
+| `instagram_create_content_plan` | Seven-day content plan | Optional |
+| `instagram_create_reel` | Reel hooks, script, on-screen text, beat sheet | Optional |
+| `instagram_create_carousel` | Carousel structure and slide copy | Optional |
+| `instagram_create_story_sequence` | Daily story sequence and stickers | Optional |
+| `instagram_create_caption` | Caption with search terms and hashtags | Optional |
+| `instagram_repurpose_source` | Turn long content into reels/carousels | Optional |
+| `instagram_prepare_viral_research` | Manual viral-research worksheet | Optional |
+| `instagram_draft_dm_flow` | Consent-based DM flow design | Optional |
+| `instagram_draft_comment_replies` | Classify comments, draft replies | Optional |
+| `instagram_audit_profile` | Profile audit and rewrite order | Optional |
+| `instagram_audit_posts` | Post performance audit | Optional |
+| `instagram_edit_for_voice` | Rewrite in your brand voice | Optional |
+| `instagram_score_hook` | Score one hook out of 100 | No |
+| `instagram_rank_hooks` | Rank several hooks, best first | No |
+| `instagram_build_beat_sheet` | Time a script into beats | No |
+| `instagram_build_subtitles` | Build SRT subtitles, estimated timing | No |
+| `instagram_lint_caption` | Lint caption, 125-character preview | No |
+| `instagram_humanize_text` | Remove AI-sounding filler, keep meaning | No |
+| `instagram_score_writing` | Editorial quality heuristics | No |
+| `instagram_analyse_swipe_file` | Outlier analysis of collected reels | No |
+| `instagram_engagement_report` | Engagement summary from your numbers | No |
+| `instagram_export_calendar` | Export content calendar as CSV | No |
+| `instagram_profile_rubric` | The 12-part profile rubric | No |
+| `instagram_score_profile` | Validate a profile score | No |
+| `instagram_save_brand_voice` | Save your brand voice profile | No |
 
-## Safety boundaries
-
-This server deliberately does **not**:
-- ask for Instagram passwords, session cookies or recovery codes;
-- scrape Instagram or automate browser actions;
-- auto-follow, like, comment, send unsolicited DMs or publish posts;
-- claim that text heuristics predict virality or reliably detect AI authorship.
-
-Publishing should remain a human-approved step. If you later add Meta's official publishing API, implement it as a separate opt-in integration with OAuth, least-privilege scopes, token encryption, audit logs and Meta app review.
+"Optional" means: with an LLM key configured the tool calls your model;
+without one it returns a complete prompt your host AI can execute.
 
 ## Quick start
 
-### 1. Install Python
+Requires Python 3.10 or newer.
 
-Use Python 3.10 or newer.
-
-### 2. Download and install
-
-```bash
+**Windows**
+```powershell
 python -m venv .venv
-# macOS/Linux
-source .venv/bin/activate
-# Windows PowerShell
-# .venv\Scripts\Activate.ps1
-
+.venv\Scripts\activate
 pip install -e .
-```
-
-### 3. Configure an AI provider (optional)
-
-Copy `.env.example` to `.env` and set:
-
-```env
-LLM_BASE_URL=https://api.openai.com/v1
-LLM_API_KEY=your_provider_key
-LLM_MODEL=gpt-4o-mini
-LLM_TIMEOUT_SECONDS=45
-```
-
-The server reads environment variables. For local development, load `.env` in your shell or use a process manager that injects environment variables. `.env` is gitignored. Do not commit API keys.
-
-For OpenRouter, set `LLM_BASE_URL=https://openrouter.ai/api/v1` and choose a model available to your account. Other OpenAI-compatible providers can be used if they implement `/chat/completions`.
-
-### 4. Run
-
-```bash
 instagram-agent-mcp
 ```
 
-MCP uses stdio. Do not run it in a terminal and type arbitrary text into stdin; launch it from an MCP client.
+**macOS / Linux**
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e .
+instagram-agent-mcp
+```
+
+MCP uses stdio, so launch it from an MCP client rather than typing into
+the terminal.
+
+### Optional: configure an LLM
+
+Copy `.env.example` to `.env` and set your own values:
+
+```env
+LLM_BASE_URL=https://api.openai.com/v1
+LLM_API_KEY=YOUR_API_KEY
+LLM_MODEL=gpt-4o-mini
+```
+
+Any OpenAI-compatible provider works (for example OpenRouter). Never commit
+a real key.
 
 ## MCP client configuration
-
-Example for an MCP client that supports local stdio servers:
 
 ```json
 {
@@ -107,78 +116,69 @@ Example for an MCP client that supports local stdio servers:
 }
 ```
 
-If installed in a virtual environment, use the absolute path to `.venv/bin/python` (Windows: `.venv\\Scripts\\python.exe`) or the absolute path to the installed `instagram-agent-mcp` executable. Never paste a real API key into a public config file or repository.
+Use the absolute path to your `.venv` Python if the client cannot find it.
 
-## Tool catalogue
+## Example prompts
 
-| Tool | Purpose |
-|---|---|
-| `instagram_agent_status` | Health and provider status |
-| `instagram_skill_catalog` | List workflows |
-| `instagram_generate` | Generic 13-skill dispatcher |
-| `instagram_score_hook` | Score a hook |
-| `instagram_build_beat_sheet` | Time a script |
-| `instagram_lint_caption` | Lint caption |
-| `instagram_humanize_text` | Editorial cleanup |
-| `instagram_score_writing` | Local editorial heuristics |
-| `instagram_analyse_swipe_file` | Analyse manually collected TSV |
-| `instagram_profile_rubric` | Return profile rubric |
-| `instagram_score_profile` | Validate profile score JSON |
-| `instagram_create_content_plan` | Seven-day plan |
-| `instagram_create_reel` | Reel package |
-| `instagram_create_carousel` | Carousel package |
-| `instagram_create_story_sequence` | Story sequence |
-| `instagram_create_caption` | Caption |
-| `instagram_repurpose_source` | Repurpose source material |
-| `instagram_prepare_viral_research` | Manual research worksheet |
-| `instagram_draft_dm_flow` | Opt-in DM flow |
-| `instagram_draft_comment_replies` | Classify/reply to comments |
-| `instagram_audit_profile` | Profile audit |
-| `instagram_audit_posts` | Metrics audit |
-| `instagram_edit_for_voice` | Voice-aware edit |
+1. "Score this hook and make it stronger: ₹821 me ₹3,499 wali jacket?"
+2. "Meri fashion page ke liye 7 din ka content plan banao, roz ek reel."
+3. "Write a caption for a winter jacket reel under ₹1,000, with 3 hashtags."
+4. "Audit my Instagram profile and tell me the top 3 fixes first."
+5. "Turn this YouTube video transcript into 5 reel ideas with hooks."
 
-## Test
+## FAQ
 
-```bash
-pip install -e ".[dev]"
-pytest -q
-```
+**Is it free?**
+Yes. MIT licence, no signup, no paid plan.
 
-## Docker
+**Do I need an API key?**
+No. Local tools work without one. AI workflows either use your configured
+OpenAI-compatible key or return a prompt for your host model.
 
-```bash
-docker build -t rajnish-instagram-agent-mcp .
-docker run --rm -i \
-  -e LLM_BASE_URL=https://api.openai.com/v1 \
-  -e LLM_API_KEY="$LLM_API_KEY" \
-  -e LLM_MODEL=gpt-4o-mini \
-  rajnish-instagram-agent-mcp
-```
+**Does it auto-post to Instagram?**
+No. It never logs in, scrapes, auto-posts or auto-DMs. You review and post.
 
-MCP stdio requires an interactive stdin/stdout connection. Use Docker from an MCP client configuration rather than starting a detached container.
+**Does it support Hindi?**
+Yes. Hindi (Devanagari) and Hinglish text are handled correctly in word
+counting, hook scoring, timing and cleanup.
 
-## Deployment notes
+**Does it work with Claude Desktop?**
+Yes, any MCP client that supports local stdio servers can run it. Use the
+config example above.
 
-For a hosted remote MCP endpoint, stdio is not enough. Add an authenticated Streamable HTTP transport behind HTTPS, OAuth or service authentication, request limits, per-user quotas, structured audit logging, secret management and tenant isolation. Do not expose an unauthenticated MCP endpoint to the public internet.
+**Is it safe for my account?**
+It never asks for your Instagram password or cookies and does not automate
+Instagram. That keeps your account out of automation risk.
 
-## Original project and attribution
+**Can it predict viral reels?**
+No tool can. Scores here are honest heuristics, not virality predictions.
 
-Workflow inspiration and compatibility target:
-https://github.com/Jakeschincariol/instagram-agent-skill
+**Who made this?**
+Rajnish Kumar, an AI Builder from India who builds apps, websites, bots and
+MCP servers. More work: https://github.com/rajnish-ai
 
-The original project describes itself as MIT licensed. Review and retain the original repository's `LICENSE` when copying any of its source files. This implementation contains newly written server and helper code; it does not include the original Python helper source files or skill markdown.
+## Limitations
 
-## Commercial readiness checklist
+- Stdio transport only; hosted multi-user use needs authenticated HTTP,
+  which is planned, not included.
+- Subtitle timing is estimated from text, not from audio.
+- Viral research is a manual worksheet; there is no scraping by design.
+- Hook and writing scores are heuristics, not reach predictions.
 
-- [x] MCP stdio server
-- [x] 13 content workflows
-- [x] Local analysis utilities
-- [x] Optional OpenAI-compatible provider
-- [x] No secrets hardcoded
-- [x] Input validation on bounded fields
-- [x] Safe human-in-the-loop publishing boundary
-- [x] Unit tests for core helpers
-- [ ] Add your provider credentials locally
-- [ ] Run tests in your target environment
-- [ ] Add OAuth and authenticated Streamable HTTP before multi-user hosting
-- [ ] Complete Meta app review before any official publishing integration
+## Roadmap (planned, not yet built)
+
+- Authenticated Streamable HTTP transport for hosted use.
+- Official Meta publishing API as a separate opt-in integration, after
+  Meta app review.
+- More language packs beyond Hindi/Hinglish and English.
+
+## Credits
+
+Workflow inspiration:
+[Jakeschincariol/instagram-agent-skill](https://github.com/Jakeschincariol/instagram-agent-skill)
+(MIT). This is an independent implementation by Rajnish Kumar and does not
+bundle the original author's code.
+
+## Licence
+
+MIT © 2026 Rajnish Kumar. See [LICENSE](LICENSE).

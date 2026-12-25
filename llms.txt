@@ -1,0 +1,22 @@
+# Rajnish Instagram Agent MCP
+
+> Instagram MCP server in Python by Rajnish Kumar. 28 tools for Reel scripts,
+> hooks, captions, carousels, stories, content calendar and analytics.
+> Hindi friendly. MIT licence. Local tools need no API key.
+
+## What it is
+A Model Context Protocol (MCP) server over stdio, written in Python 3.10+.
+It exposes 13 Instagram content workflows plus deterministic local analysis
+tools. It does not log in to Instagram, scrape, auto-post or auto-DM.
+
+## Key facts
+- Author: Rajnish Kumar (AI Builder, India) — https://github.com/rajnish-ai
+- Version: 1.1.0
+- Tools: 28
+- Optional LLM: any OpenAI-compatible endpoint (LLM_BASE_URL, LLM_API_KEY,
+  LLM_MODEL). Without a key, local tools work and AI workflows return a
+  prompt for the host model.
+- Inspired by: https://github.com/Jakeschincariol/instagram-agent-skill
+
+## Install
+pip install -e . then run: instagram-agent-mcp
