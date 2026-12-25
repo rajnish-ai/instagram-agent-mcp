@@ -4,7 +4,7 @@ import logging
 from typing import Any
 from mcp.server.fastmcp import FastMCP
 from .config import Settings
-from . import engine
+from . import engine, features
 from .llm import complete, ProviderError
 from .prompts import SYSTEM, make_prompt, SKILLS
 
@@ -13,7 +13,7 @@ logging.basicConfig(level=getattr(logging, __import__("os").getenv("LOG_LEVEL", 
 mcp = FastMCP(settings.server_name)
 
 def _generate(skill: str, user_input: str, context: str = "") -> dict[str, Any]:
-    prompt = make_prompt(skill, user_input, context)
+    prompt = make_prompt(skill, user_input, context or features.load_voice())
     if settings.llm_enabled:
         try:
             return {"mode": "model_generated", "skill": skill,
@@ -28,7 +28,7 @@ def _generate(skill: str, user_input: str, context: str = "") -> dict[str, Any]:
 @mcp.tool()
 def instagram_agent_status() -> dict[str, Any]:
     """Check server health, enabled modules and model-provider configuration."""
-    return {"status": "ok", "server": settings.server_name, "version": "1.0.0",
+    return {"status": "ok", "server": settings.server_name, "version": "1.1.0",
             "skills": sorted(SKILLS.keys()), "llm_provider_configured": settings.llm_enabled,
             "publishing_enabled": False, "instagram_login_required": False,
             "network_access": "Only configured LLM endpoint; local tools are offline."}
@@ -170,8 +170,33 @@ def instagram_edit_for_voice(draft: str, voice_profile: str, language: str = "En
     """Edit a draft for clarity and the supplied voice profile without changing facts."""
     return _generate("human", f"Draft:\n{draft}\nLanguage: {language}", voice_profile)
 
-if __name__ == "__main__":
-    mcp.run(transport="stdio")
+@mcp.tool()
+def instagram_rank_hooks(hooks: list[str]) -> dict[str, Any]:
+    """Score several hooks and return them best first."""
+    return features.rank_hooks(hooks)
+
+@mcp.tool()
+def instagram_build_subtitles(script: str, words_per_caption: int = 4, words_per_minute: int = 165) -> dict[str, Any]:
+    """Turn a script into estimated SRT subtitles."""
+    return features.build_srt(script, words_per_caption, words_per_minute)
+
+@mcp.tool()
+def instagram_engagement_report(reach: int, likes: int = 0, comments: int = 0, saves: int = 0, shares: int = 0) -> dict[str, Any]:
+    """Calculate engagement rates from your own post numbers."""
+    return features.engagement_report(reach, likes, comments, saves, shares)
+
+@mcp.tool()
+def instagram_export_calendar(topics: list[str], start_date: str, days: int = 7) -> dict[str, Any]:
+    """Build a CSV content calendar (start_date as YYYY-MM-DD)."""
+    return features.calendar_csv(topics, start_date, days)
+
+@mcp.tool()
+def instagram_save_brand_voice(profile: str) -> dict[str, Any]:
+    """Save a brand voice locally; used when a request gives none."""
+    return features.save_voice(profile)
 
 def main() -> None:
     mcp.run(transport="stdio")
+
+if __name__ == "__main__":
+    main()

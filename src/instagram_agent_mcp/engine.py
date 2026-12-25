@@ -6,7 +6,17 @@ import statistics
 import unicodedata
 from typing import Any
 
-WORD_RE = re.compile(r"[A-Za-z0-9$%'’-]+")
+class _Words:
+    """Unicode-aware tokenizer: keeps Hindi matras attached to their word."""
+    def findall(self, text: str) -> list[str]:
+        out = []
+        for token in re.split(r"[\s,.!?;:।॥()\[\]{}\"“”…—–/|]+", text):
+            token = token.strip("#@*_~<>+=")
+            if any(unicodedata.category(c)[0] in "LN" for c in token):
+                out.append(token)
+        return out
+
+WORD_RE = _Words()
 INVISIBLE_CATEGORIES = {"Cf", "Cc", "Cs"}
 INVISIBLE_EXPLICIT = {"\u00ad", "\u034f", "\u061c", "\u180e", "\u200b", "\u200c",
                       "\u200d", "\u2060", "\ufeff", "\u202a", "\u202b", "\u202c",
@@ -23,7 +33,7 @@ SLOP = {
 
 HOOK_FORMULAS = [
     ("Cost confession", re.compile(r"\$\s?\d[\d,]*\s+(?:is|was) what|cost (?:me|us)|lost .{0,25}\$", re.I)),
-    ("Negative command", re.compile(r"^\s*(?:stop|quit|never|don't|dont)\b", re.I)),
+    ("Negative command", re.compile(r"^\s*(?:stop|quit|never|don't|dont)\b|बंद करो|मत करो|band karo|mat karo", re.I)),
     ("Nobody tells you", re.compile(r"\b(?:nobody|no one) (?:ever )?(?:tells|told|says|said)\b", re.I)),
     ("The replacement", re.compile(r"\breplaced\b.*\$|\$.*\breplaced\b", re.I)),
     ("Time collapse", re.compile(r"\bused to take\b|\bnow (?:it )?takes?\b", re.I)),
@@ -33,6 +43,21 @@ HOOK_FORMULAS = [
     ("Numbered list", re.compile(r"^\s*\d+ \w+")),
     ("Before and after", re.compile(r"\bbefore\b.*\bafter\b", re.I)),
 ]
+
+KEEP = {"\n", "\t", "\u200c", "\u200d"}
+
+def _is_junk(ch: str) -> bool:
+    if ch in KEEP or "\U000e0020" <= ch <= "\U000e007f":
+        return False
+    return ch in INVISIBLE_EXPLICIT or unicodedata.category(ch) in INVISIBLE_CATEGORIES
+
+def parse_count(value: str) -> int:
+    """Parse 1200, 1,200, 5K, 1.2M, 3 lakh, 1.5 cr. Returns 0 if blank or unclear."""
+    m = re.fullmatch(r"\s*([\d,]*\.?\d+)\s*(k|m|b|l|lac|lakh|cr|crore)?\s*", str(value), re.I)
+    if not m:
+        return 0
+    mult = {"": 1, "k": 1e3, "m": 1e6, "b": 1e9, "l": 1e5, "lac": 1e5, "lakh": 1e5, "cr": 1e7, "crore": 1e7}
+    return int(round(float(m[1].replace(",", "")) * mult[(m[2] or "").lower()]))
 
 def _clamp(value: float) -> float:
     return round(max(0.0, min(100.0, value)), 1)
@@ -44,11 +69,12 @@ def score_hook(hook: str) -> dict[str, Any]:
     length = 100 if 5 <= count <= 12 else _clamp(100 - abs(count - (5 if count < 5 else 12)) * 11)
     concrete = len(re.findall(r"\$?\d[\d,.]*%?|\b(?:zero|two|three|four|five|six|seven|eight|nine|ten|hundred|thousand|million)\b", text, re.I))
     specificity = _clamp(35 + concrete * 24)
-    stakes_words = {"stop", "wrong", "mistake", "lost", "cost", "fail", "failed", "never", "without", "risk", "secret", "truth", "waste", "banned", "problem"}
+    stakes_words = {"stop", "wrong", "mistake", "lost", "cost", "fail", "failed", "never", "without", "risk", "secret", "truth", "waste", "banned", "problem",
+                    "गलती", "गलत", "बंद", "नुकसान", "सच", "राज़", "कभी", "मत", "galti", "galat", "nuksan", "sach", "mat", "kabhi"}
     stakes = _clamp(45 + 18 * sum(1 for w in words if w.lower() in stakes_words))
-    weak = ("hey ", "hi ", "hello", "today ", "in this video", "in today's video", "what's up", "welcome")
+    weak = ("hey ", "hi ", "hello", "today ", "in this video", "in today's video", "what's up", "welcome", "नमस्ते", "हेलो", "दोस्तों", "आज हम", "namaste", "doston", "dosto", "aaj hum", "aaj ham")
     frontload = 35 if text.lower().startswith(weak) else 90
-    audience = 80 if re.search(r"\b(you|your|creators|founders|developers|parents|students|freelancers)\b", text, re.I) else 55
+    audience = 80 if re.search(r"\b(you|your|creators|founders|developers|parents|students|freelancers|aap|aapka|aapki|aapke|tum|tumhara)\b|(?:^|\s)(?:आप|तुम)", text, re.I) else 55
     scores = {"length": length, "specificity": specificity, "stakes": stakes, "frontload": frontload, "audience": audience}
     overall = _clamp(sum(scores.values()) / len(scores))
     formula = next((name for name, pattern in HOOK_FORMULAS if pattern.search(text)), "unclassified")
@@ -89,12 +115,12 @@ def build_beats(script: str, target_seconds: int = 30, wpm: int = 165) -> dict[s
 def lint_caption(caption: str, keywords: list[str] | None = None, hashtag_cap: int = 5) -> dict[str, Any]:
     if not 1 <= hashtag_cap <= 30:
         raise ValueError("hashtag_cap must be between 1 and 30.")
-    tags = re.findall(r"(?<!\w)#\w+", caption)
+    tags = re.findall(r"(?<!\w)#[\w\u0900-\u0963\u0966-\u097F]+", caption)
     first = caption[:125]
     words = WORD_RE.findall(caption)
     kw = keywords or []
     missing = [k for k in kw if k.casefold() not in caption.casefold()]
-    ctas = re.findall(r"\b(comment|save|share|send|follow|DM|message|click|visit)\b", caption, re.I)
+    ctas = re.findall(r"\b(comment|save|share|send|follow|DM|message|click|visit)\b|कमेंट|सेव|शेयर|फॉलो", caption, re.I)
     return {
         "characters": len(caption), "feed_preview_125_chars": first,
         "hashtag_count": len(tags), "hashtag_cap": hashtag_cap,
@@ -110,7 +136,8 @@ def lint_caption(caption: str, keywords: list[str] | None = None, hashtag_cap: i
     }
 
 def humanize_text(text: str) -> dict[str, Any]:
-    cleaned = "".join(ch for ch in text if ch not in INVISIBLE_EXPLICIT and unicodedata.category(ch) not in INVISIBLE_CATEGORIES)
+    text_n = text.replace("\r\n", "\n").replace("\r", "\n")
+    cleaned = "".join(ch for ch in text_n if not _is_junk(ch))
     replacements = {"—": ",", "–": "-", "“": '"', "”": '"', "‘": "'", "’": "'", "…": "..."}
     for old, new in replacements.items():
         cleaned = cleaned.replace(old, new)
@@ -123,20 +150,20 @@ def humanize_text(text: str) -> dict[str, Any]:
     cleaned = re.sub(r" +([,.!?])", r"\1", cleaned)
     cleaned = re.sub(r"\n{3,}", "\n\n", cleaned).strip()
     return {"text": cleaned, "changed": cleaned != text, "lexicon_changes": changes,
-            "removed_invisible_characters": sum(1 for ch in text if ch in INVISIBLE_EXPLICIT or unicodedata.category(ch) in INVISIBLE_CATEGORIES),
+            "removed_invisible_characters": sum(1 for ch in text_n if _is_junk(ch)),
             "disclaimer": "Text cleanup is editorial assistance, not watermark removal or a guarantee of human authorship."}
 
 def score_human(text: str) -> dict[str, Any]:
     words = WORD_RE.findall(text)
     n = max(1, len(words))
-    sentences = [s for s in re.split(r"[.!?]+", text) if s.strip()]
+    sentences = [s for s in re.split(r"[.!?।\n]+", text) if s.strip()]
     lengths = [len(WORD_RE.findall(s)) for s in sentences] or [0]
     burst = _clamp(100 - (statistics.pstdev(lengths) if len(lengths) > 1 else 0) * 2)
     specific = _clamp(35 + 20 * len(re.findall(r"\d+|[A-Z][a-z]{2,}", text)) / n * 100)
     slop_count = sum(len(re.findall(re.escape(term), text, re.I)) for term in SLOP)
     slop = _clamp(100 - slop_count * 16)
     fingerprint = _clamp(100 - sum(text.count(x) for x in ["—", "…", "“", "”"]) * 12)
-    pronouns = len(re.findall(r"\b(i|me|my|we|our|you|your)\b", text, re.I))
+    pronouns = len(re.findall(r"\b(i|me|my|we|our|you|your|main|mera|meri|hum|aap|tum)\b|(?:^|\s)(?:मैं|मेरा|मेरी|हम|आप|तुम)", text, re.I))
     voice = _clamp(35 + pronouns / n * 180)
     checks = {"burstiness": burst, "specificity": specific, "slop_density": slop,
               "typography_fingerprint": fingerprint, "personal_voice_signals": voice}
@@ -153,11 +180,8 @@ def analyse_swipe_tsv(tsv: str) -> dict[str, Any]:
     rows = []
     for raw in reader:
         row = {str(k).strip().lower(): (v or "").strip() for k, v in raw.items() if k}
-        try: views = int(re.sub(r"\D", "", row.get("views", "")))
-        except ValueError: continue
-        base_text = row.get("median") or row.get("followers") or ""
-        base_digits = re.sub(r"\D", "", base_text)
-        base = int(base_digits) if base_digits else 0
+        views = parse_count(row.get("views", ""))
+        base = parse_count(row.get("median", "")) or parse_count(row.get("followers", ""))
         if views and row.get("hook"):
             rows.append({"account": row.get("account", ""), "views": views, "baseline": base,
                          "outlier_multiple": round(views / base, 2) if base else None,
