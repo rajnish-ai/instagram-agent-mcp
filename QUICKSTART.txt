@@ -1,0 +1,16 @@
+RAJNISH INSTAGRAM AGENT MCP — QUICK START
+
+1) Install Python 3.10+
+2) Open terminal in this folder
+3) Create venv:
+   python -m venv .venv
+4) Activate it:
+   Windows: .venv\Scripts\activate
+   macOS/Linux: source .venv/bin/activate
+5) Install:
+   pip install -e .
+6) Optional: set LLM_BASE_URL, LLM_API_KEY, LLM_MODEL in your MCP client's server environment.
+7) Run:
+   instagram-agent-mcp
+
+For MCP client setup, tests, Docker and the full tool list, read README.md.

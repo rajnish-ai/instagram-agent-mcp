@@ -1,0 +1,26 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "rajnish-instagram-agent-mcp"
+version = "1.0.0"
+description = "A safe, provider-configurable MCP server for Instagram content strategy and creation."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Rajnish Kumar" }]
+dependencies = ["mcp[cli]>=1.12.0,<2.0.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.6"]
+
+[project.scripts]
+instagram-agent-mcp = "instagram_agent_mcp.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/instagram_agent_mcp"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
